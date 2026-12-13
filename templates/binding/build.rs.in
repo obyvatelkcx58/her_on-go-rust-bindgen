@@ -1,0 +1,14 @@
+//! Hands the Go side of the bindings, the Go module go/ (shim/ generated, ext/ hand-written), to
+//! the build script of the umbrella crate {{UMBRELLA_CRATE}} (the `links` metadata
+//! `DEP_<links>_GOINTEROP_GO` and `_GOINTEROP_IMPORT`): that one builds the Go archive of the
+//! program with it. Nothing is built here.
+
+use std::{env, path::PathBuf};
+
+fn main() {
+    let manifest_dir =
+        PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR"));
+    println!("cargo:gointerop_go={}", manifest_dir.join("go").display());
+    println!("cargo:gointerop_import={{BINDING_GO_MODULE}}/shim");
+    println!("cargo:rerun-if-changed=build.rs");
+}

@@ -1,0 +1,3 @@
+//! The Go module of each binding of the enabled features is linked at the version the binding is
+//! generated from: no other binding requires a newer one ("(devel)" for a local directory).
+{{BINDING_TESTS}}

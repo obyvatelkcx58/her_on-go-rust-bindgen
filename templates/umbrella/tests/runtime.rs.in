@@ -1,0 +1,81 @@
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use {{UMBRELLA_CRATE}}::gointerop::{
+    Context, GoAny, GoError, go_version,
+    time::{go_zero_time, system_time_from_go, system_time_to_go},
+};
+
+#[test]
+fn go_runtime_is_linked() {
+    assert!(go_version().starts_with("go1."), "{}", go_version());
+}
+
+#[test]
+fn errors_wrap_go_errors() {
+    let err = GoError::new("boom");
+    assert_eq!(err.to_string(), "boom");
+    assert!(err.is(&err.clone()));
+    assert!(!err.is(&GoError::new("boom")));
+    assert!(err.wrapped().is_none());
+    assert!(!err.is_panic());
+    assert!(
+        format!("{err:?}").contains("*errors.errorString"),
+        "{err:?}"
+    );
+}
+
+#[test]
+fn contexts_time_out_and_cancel() {
+    let background = Context::background();
+    assert!(background.err().is_none());
+
+    let (ctx, _cancel) = Context::with_timeout(&background, Duration::from_millis(10));
+    assert!(ctx.wait(Duration::from_secs(10)));
+    assert_eq!(
+        ctx.err().map(|e| e.to_string()).as_deref(),
+        Some("context deadline exceeded")
+    );
+
+    let (ctx, cancel) = Context::with_cancel(&background);
+    assert!(!ctx.wait(Duration::from_millis(1)));
+    let child = Context::with_cancel(&ctx).0;
+    cancel.cancel();
+    assert_eq!(
+        child.err().map(|e| e.to_string()).as_deref(),
+        Some("context canceled")
+    );
+}
+
+#[test]
+fn any_holds_basic_go_values() {
+    assert_eq!(
+        GoAny::string("zażółć").as_string().as_deref(),
+        Some("zażółć")
+    );
+    assert_eq!(GoAny::string("").as_string().as_deref(), Some(""));
+    assert_eq!(GoAny::bytes(&[1, 2, 3]).as_bytes(), Some(vec![1, 2, 3]));
+    assert_eq!(GoAny::int64(-7).as_i64(), Some(-7));
+    assert_eq!(GoAny::uint64(u64::MAX).as_i64(), None);
+    assert_eq!(GoAny::float64(0.5).as_f64(), Some(0.5));
+    assert_eq!(GoAny::bool(true).as_bool(), Some(true));
+    assert_eq!(GoAny::int64(1).as_string(), None);
+    assert_eq!(GoAny::bool(true).go_type(), "bool");
+    let of_error = GoAny::of(&GoError::new("x"));
+    assert_eq!(of_error.go_type(), "*errors.errorString");
+}
+
+#[test]
+fn times_round_trip_through_go_seconds() {
+    for time in [
+        UNIX_EPOCH,
+        UNIX_EPOCH + Duration::new(1_700_000_000, 123_456_789),
+        UNIX_EPOCH - Duration::new(1, 500_000_000),
+        go_zero_time(),
+    ] {
+        let (sec, nsec) = system_time_to_go(time);
+        assert!((0..1_000_000_000).contains(&nsec));
+        assert_eq!(system_time_from_go(sec, nsec), time);
+    }
+    assert_eq!(system_time_to_go(go_zero_time()), (-62_135_596_800, 0));
+    assert!(SystemTime::now() > go_zero_time());
+}
