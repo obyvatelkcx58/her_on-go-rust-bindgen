@@ -1,6 +1,9 @@
 {
     "recommendations": [
+        "davidanson.vscode-markdownlint",
         "golang.go",
-        "pkief.material-icon-theme"
+        "pkief.material-icon-theme",
+        "rust-lang.rust-analyzer",
+        "swellaby.vscode-rust-test-adapter"
     ]
 }

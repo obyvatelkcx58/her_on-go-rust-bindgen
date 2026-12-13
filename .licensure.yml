@@ -1,0 +1,75 @@
+change_in_place: true
+
+# Regexes which if matched by a file path will always be excluded from
+# getting a license header
+excludes:
+  - '^\.dev/.*'
+  - '^\.git/.*'
+  - '^\.idea/.*'
+  - '^\.vscode(/.*)?$'
+  - '^\.zed/.*'
+  - '^her_on\-\.(/.*)?$'
+  - '^bin/.*'
+  - '^target/.*'
+  - '^\.gitignore$'
+  - '^\.licensure\.yml$'
+  - '.*lock$'
+  - '.*mod$'
+  - '^CHANGELOG.*'
+  - '^LICENSE.*'
+  - '^README.*'
+  - '.*\.(md|rst|txt|png|jpg|jpeg|gif|svg|ico|pdf|zip|tar|gz|bz2|xz)$'
+
+licenses:
+  - files: '(.*\.rs|.*\.py)$'
+    ident: Proprietary
+    authors:
+      - name: Klaudiusz Czapla <klaudiusz.czapla.88@gmail.com>
+    start_year: "2026 - "
+    end_year: ""
+    template: |
+      Copyright [year] Klaudiusz Czapla <klaudiusz.czapla.88@gmail.com>. All rights reserved.
+    replaces:
+      - "// Copyright\\s+[0-9]{4}(?:\\s*-\\s*[0-9]{4})?\\s+Klaudiusz Czapla <klaudiusz.czapla.88@gmail.com>\\. All rights reserved\\.\\s*\\n?"
+
+comments:
+  - extensions:
+      - js
+      - rs
+      - go
+    commenter:
+      type: line
+      comment_char: "//"
+      trailing_lines: 1
+
+  - extensions:
+      - css
+      - cpp
+      - c
+    commenter:
+      type: block
+      start_block_char: "/*\n"
+      end_block_char: "*/"
+      per_line_char: "*"
+      trailing_lines: 1
+
+  - extension: html
+    commenter:
+      type: block
+      start_block_char: "<!--\n"
+      end_block_char: "-->"
+      trailing_lines: 1
+
+  - extensions:
+      - el
+      - lisp
+    commenter:
+      type: line
+      comment_char: ";;;"
+      trailing_lines: 1
+
+  - extension: any
+    commenter:
+      type: line
+      comment_char: '#'
+      trailing_lines: 1
