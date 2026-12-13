@@ -9,7 +9,7 @@ gointerop (its README maps the Go types to Rust).
 
 The crate is generated, never edit it by hand: `gointerop new {{LIB}} ...` creates it, `gointerop generate {{LIB}}`
 updates it. Only `bindgen.env`, `go/go.mod`, `go/go.sum` and the hand-written Go code of `go/ext/` belong to the
-workspace; hand-written helpers, tests and examples go to `{{CRATES_DIR}}/{{LIB}}-utils`. `gointerop generate {{LIB}}`
+workspace; hand-written helpers, tests and examples go to `{{CRATE_DIR}}-utils`. `gointerop generate {{LIB}}`
 lists what the generator left out (maps, func values returned to Rust, ...) and why in
 `target/gointerop/{{LIB}}/report.json`.
 

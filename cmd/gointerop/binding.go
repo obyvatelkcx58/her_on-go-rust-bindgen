@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -38,7 +37,7 @@ func generate(dir string, libs []string) error {
 		libs = all
 	}
 	if len(libs) == 0 {
-		fmt.Printf("No bindings yet (%s/*/bindgen.env): gointerop new adds one.\n", w.cratesDir)
+		fmt.Printf("No bindings yet (%s/bindgen.env): gointerop new adds one.\n", w.bindingDir("*"))
 	}
 	for _, lib := range libs {
 		var b *binding
@@ -48,7 +47,7 @@ func generate(dir string, libs []string) error {
 			}
 		}
 		if b == nil {
-			return fmt.Errorf("%s: no binding (%s/%s/bindgen.env): gointerop new adds it", lib, w.cratesDir, lib)
+			return fmt.Errorf("%s: no binding (%s/bindgen.env): gointerop new adds it", lib, w.bindingDir(lib))
 		}
 		if err := w.generateBinding(b); err != nil {
 			return fmt.Errorf("%s: %w", lib, err)
@@ -95,8 +94,8 @@ func (w *workspace) checkSharedModules(bindings []*binding) {
 			uses = append(uses, fmt.Sprintf("%s %s", strings.Join(libs, ", "), version))
 		}
 		sort.Strings(uses)
-		fmt.Fprintf(os.Stderr, "warning: the bindings build with different versions of %s (%s): the Go archive builds the newest one, which the others are not generated against. Require it in their go/go.mod (go get %s@<version> in %s/<lib>/go) and generate them again.\n",
-			module, strings.Join(uses, "; "), module, w.cratesDir)
+		fmt.Fprintf(os.Stderr, "warning: the bindings build with different versions of %s (%s): the Go archive builds the newest one, which the others are not generated against. Require it in their go/go.mod (go get %s@<version> in %s/go) and generate them again.\n",
+			module, strings.Join(uses, "; "), module, w.bindingDir("<lib>"))
 	}
 }
 
@@ -163,13 +162,14 @@ func argumentLines(args []string) (string, error) {
 // its Go module, and its hand-written Go code. gointerop new writes bindgen.env and a new go.mod.
 var bindingOwnFiles = regexp.MustCompile(`^(bindgen\.env|go/go\.(mod|sum)|go/ext/.*)$`)
 
-// generateBinding writes the crate <cratesDir>/<lib> of a binding from templates/binding, and its
+// generateBinding writes the crate of a binding (bindingDir) from templates/binding, and its
 // src/bindings.rs and go/shim with the generator.
 func (w *workspace) generateBinding(b *binding) error {
+	libDir := w.bindingDir(b.lib)
 	goDir := w.bindingGoDir(b.lib)
 	goModule, err := bindgen.GoModulePath(goDir)
 	if err != nil {
-		return fmt.Errorf("%s/%s/go/go.mod: %w (gointerop new %s ... creates it)", w.cratesDir, b.lib, err, b.lib)
+		return fmt.Errorf("%s/go/go.mod: %w (gointerop new %s ... creates it)", libDir, err, b.lib)
 	}
 	coreGoModule, err := w.coreGoModuleName()
 	if err != nil {
@@ -177,7 +177,6 @@ func (w *workspace) generateBinding(b *binding) error {
 	}
 	values := w.bindingValues(b)
 	values["BINDING_GO_MODULE"] = goModule
-	libDir := path.Join(w.cratesDir, b.lib)
 	written, _, err := w.writeTemplates("binding", libDir, values, func(rel string) bool { return bindingOwnFiles.MatchString(rel) })
 	if err != nil {
 		return err
@@ -245,7 +244,7 @@ func (w *workspace) bindingValues(b *binding) map[string]string {
 		"CRATE":          b.crate,
 		"CORE_CRATE":     w.coreCrate,
 		"UMBRELLA_CRATE": w.umbrellaCrate,
-		"CRATES_DIR":     w.cratesDir,
+		"CRATE_DIR":      w.bindingDir(b.lib),
 		"MODULE":         b.module,
 		"VERSION":        b.version,
 	}
@@ -301,7 +300,7 @@ func init() {
 }
 
 // newBinding adds a binding for a Go module to the workspace, or makes it bind another version or
-// other packages: writes <cratesDir>/<lib>/bindgen.env, requires the module in go/go.mod of the
+// other packages: writes bindgen.env of its crate (bindingDir), requires the module in go/go.mod of the
 // crate (go get; a new go.mod comes from templates/binding) and generates the workspace. The
 // go.mod, go.sum and go/ext of a binding stay.
 func newBinding(dir string, args []string) error {
@@ -336,7 +335,7 @@ func newBinding(dir string, args []string) error {
 	if err != nil {
 		return err
 	}
-	libDir := path.Join(w.cratesDir, lib)
+	libDir := w.bindingDir(lib)
 	if entries, _ := os.ReadDir(w.path(libDir)); len(entries) > 0 {
 		if _, err := os.Stat(w.path(libDir, "bindgen.env")); err != nil {
 			return fmt.Errorf("%s/ exists already and is no binding (no bindgen.env)", libDir)

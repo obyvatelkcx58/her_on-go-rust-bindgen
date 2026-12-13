@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-13
+
+### Added
+
+- `GOINTEROP_CRATE_DIR_PREFIX` of `gointerop.env`, optional: the folder of a binding crate is
+  `<crates dir>/<dir prefix><lib>` (and `<dir prefix><lib>-utils`), named after its crate; without it nothing changes.
+
 ## [0.1.0] - 2026-12-13
 
 The first release.
@@ -37,4 +44,5 @@ The first release.
 - `make dist`: the CLI for each OS and CPU of `DIST_PLATFORMS`, into `bin/dist`.
 - `docs/`: how gointerop works, in Mermaid diagrams.
 
+[0.4.0]: https://github.com/obyvatelkcx58/her_on-go-rust-bindgen/releases/tag/v0.4.0
 [0.1.0]: https://github.com/obyvatelkcx58/her_on-go-rust-bindgen/releases/tag/v0.1.0

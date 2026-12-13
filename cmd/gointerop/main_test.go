@@ -78,6 +78,33 @@ unsafe_code = "allow"`, "\n")
 	}
 }
 
+func TestBindings(t *testing.T) {
+	dir := t.TempDir()
+	writeTestFile(t, filepath.Join(dir, "crates", "my-go-beta", "bindgen.env"), "")
+	writeTestFile(t, filepath.Join(dir, "crates", "my-go-alpha", "bindgen.env"), "")
+	writeTestFile(t, filepath.Join(dir, "crates", "my-go-alpha-utils", "Cargo.toml"), "")
+	w := &workspace{dir: dir, cratesDir: "crates", cratePrefix: "my_go_", crateDirPrefix: "my-go-"}
+	libs, err := w.bindings()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"alpha", "beta"}; !reflect.DeepEqual(libs, want) {
+		t.Errorf("bindings = %v, want %v", libs, want)
+	}
+	if got, want := w.bindingDir("alpha"), "crates/my-go-alpha"; got != want {
+		t.Errorf("bindingDir = %q, want %q", got, want)
+	}
+
+	writeTestFile(t, filepath.Join(dir, "crates", "gamma", "bindgen.env"), "")
+	if _, err := w.bindings(); err == nil || !strings.Contains(err.Error(), "crates/my-go-gamma") {
+		t.Errorf("a binding folder without GOINTEROP_CRATE_DIR_PREFIX: %v", err)
+	}
+	w.crateDirPrefix = ""
+	if libs, err := w.bindings(); err != nil || !reflect.DeepEqual(libs, []string{"gamma", "my-go-alpha", "my-go-beta"}) {
+		t.Errorf("bindings without a prefix = %v, %v", libs, err)
+	}
+}
+
 func TestGenerateCore(t *testing.T) {
 	for _, header := range []string{"", "Copyright 2026 Example. All rights reserved."} {
 		dir := t.TempDir()

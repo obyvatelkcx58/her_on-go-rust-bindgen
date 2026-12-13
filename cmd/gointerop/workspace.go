@@ -33,9 +33,10 @@ type workspace struct {
 	// program.
 	umbrellaDir   string
 	umbrellaCrate string
-	// One generated crate per binding, <cratesDir>/<lib>, named <cratePrefix><lib>.
-	cratesDir   string
-	cratePrefix string
+	// One generated crate per binding, <cratesDir>/<crateDirPrefix><lib>, named <cratePrefix><lib>.
+	cratesDir      string
+	cratePrefix    string
+	crateDirPrefix string
 	// The comment that starts the Rust, Go and C files gointerop makes from its templates, such as
 	// a copyright notice: GOINTEROP_HEADER.
 	header string
@@ -60,16 +61,17 @@ func openWorkspace(dir string) (*workspace, error) {
 		}
 	}
 	w := &workspace{
-		dir:           abs,
-		coreDir:       settings["GOINTEROP_CORE_DIR"],
-		coreCrate:     settings["GOINTEROP_CORE_CRATE"],
-		coreLinks:     settings["GOINTEROP_CORE_LINKS"],
-		coreGoModule:  settings["GOINTEROP_CORE_GO_MODULE"],
-		umbrellaDir:   settings["GOINTEROP_UMBRELLA_DIR"],
-		umbrellaCrate: settings["GOINTEROP_UMBRELLA_CRATE"],
-		cratesDir:     settings["GOINTEROP_CRATES_DIR"],
-		cratePrefix:   settings["GOINTEROP_CRATE_PREFIX"],
-		header:        settings["GOINTEROP_HEADER"],
+		dir:            abs,
+		coreDir:        settings["GOINTEROP_CORE_DIR"],
+		coreCrate:      settings["GOINTEROP_CORE_CRATE"],
+		coreLinks:      settings["GOINTEROP_CORE_LINKS"],
+		coreGoModule:   settings["GOINTEROP_CORE_GO_MODULE"],
+		umbrellaDir:    settings["GOINTEROP_UMBRELLA_DIR"],
+		umbrellaCrate:  settings["GOINTEROP_UMBRELLA_CRATE"],
+		cratesDir:      settings["GOINTEROP_CRATES_DIR"],
+		cratePrefix:    settings["GOINTEROP_CRATE_PREFIX"],
+		crateDirPrefix: settings["GOINTEROP_CRATE_DIR_PREFIX"],
+		header:         settings["GOINTEROP_HEADER"],
 	}
 	if w.coreLinks == "" {
 		w.coreLinks = w.coreCrate
@@ -142,13 +144,19 @@ func (w *workspace) coreGoDir() string {
 	return w.path(w.coreDir, "go")
 }
 
+// bindingDir is the crate of a binding, relative to the root of the workspace:
+// <cratesDir>/<crateDirPrefix><lib>.
+func (w *workspace) bindingDir(lib string) string {
+	return path.Join(w.cratesDir, w.crateDirPrefix+lib)
+}
+
 // bindingGoDir is the Go module of a binding, go/ of its crate: its go.mod pins the version of the
 // bound Go module, shim/ holds its shim and ext/ its hand-written Go code.
 func (w *workspace) bindingGoDir(lib string) string {
-	return w.path(w.cratesDir, lib, "go")
+	return w.path(w.bindingDir(lib), "go")
 }
 
-// bindings are the folders of <cratesDir> with a bindgen.env.
+// bindings are the libs of the folders of <cratesDir> with a bindgen.env, <crateDirPrefix><lib>.
 func (w *workspace) bindings() ([]string, error) {
 	files, err := filepath.Glob(w.path(w.cratesDir, "*", "bindgen.env"))
 	if err != nil {
@@ -156,7 +164,13 @@ func (w *workspace) bindings() ([]string, error) {
 	}
 	var libs []string
 	for _, file := range files {
-		libs = append(libs, filepath.Base(filepath.Dir(file)))
+		folder := filepath.Base(filepath.Dir(file))
+		lib, ok := strings.CutPrefix(folder, w.crateDirPrefix)
+		if !ok {
+			return nil, fmt.Errorf("%s/%s is a binding, but GOINTEROP_CRATE_DIR_PREFIX names its folder %s: move it there (and its %s-utils)",
+				w.cratesDir, folder, w.bindingDir(folder), folder)
+		}
+		libs = append(libs, lib)
 	}
 	sort.Strings(libs)
 	return libs, nil

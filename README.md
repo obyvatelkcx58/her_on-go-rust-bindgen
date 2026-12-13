@@ -60,8 +60,14 @@ GOINTEROP_UMBRELLA_DIR=crates/my-go             # the umbrella crate
 GOINTEROP_UMBRELLA_CRATE=my_go                  # its name
 GOINTEROP_CRATES_DIR=crates                     # <crates dir>/<lib> is a binding
 GOINTEROP_CRATE_PREFIX=my_go_                   # ... the crate <prefix><lib>
+GOINTEROP_CRATE_DIR_PREFIX=my-go-               # optional: <crates dir>/<dir prefix><lib> is a binding instead
 GOINTEROP_HEADER=Copyright 2026 Example.        # optional: the first line, as a comment, of the generated Rust, Go and C files
 ```
+
+With `GOINTEROP_CRATE_DIR_PREFIX` the folder of a binding is named as its crate: `<crates dir>/<dir prefix><lib>/`,
+and `<crates dir>/<dir prefix><lib>-utils/` the hand-written code on top of it; `<lib>` alone still names the Cargo
+feature, the module of the umbrella crate, the Go module of the binding and `target/gointerop/<lib>`. `gointerop
+generate` refuses a binding folder without the prefix (one of before the setting) and names the folder it moves to.
 
 What gointerop generates there, which is never edited by hand:
 
@@ -84,8 +90,8 @@ gointerop version
 
 `gointerop new` adds a binding, or binds another version or other packages: it writes `<crates dir>/<lib>/bindgen.env`,
 creates the Go module `go/go.mod` of the binding when missing, requires the module there (`go get`), adds the
-workspace dependency `<prefix><lib>` and generates the workspace. `<lib>` names the folder, the crate, the Cargo
-feature and the module of the umbrella crate. The generator arguments go to its `bindgen.env`:
+workspace dependency `<prefix><lib>` and generates the workspace. `<lib>` names the folder and the crate (after their
+prefixes), the Cargo feature and the module of the umbrella crate. The generator arguments go to its `bindgen.env`:
 
 ```bash
 gointerop new mylib example.com/mylib v1.2.3 -package . -package client -instantiate 'client.Get[string]'

@@ -17,7 +17,7 @@ type binding struct {
 func (w *workspace) readBindings(libs []string) ([]*binding, error) {
 	var bindings []*binding
 	for _, lib := range libs {
-		s, err := readBindingSettings(w.path(w.cratesDir, lib, "bindgen.env"))
+		s, err := readBindingSettings(w.path(w.bindingDir(lib), "bindgen.env"))
 		if err != nil {
 			return nil, err
 		}
@@ -54,15 +54,16 @@ fn %[1]s_is_linked() {
 }`, b.lib, w.umbrellaCrate))
 	}
 	values := map[string]string{
-		"UMBRELLA_CRATE": w.umbrellaCrate,
-		"CORE_CRATE":     w.coreCrate,
-		"CRATES_DIR":     w.cratesDir,
-		"CRATE_PREFIX":   w.cratePrefix,
-		"FEATURES":       strings.Join(features, "\n"),
-		"DEPENDENCIES":   strings.Join(dependencies, "\n"),
-		"BINDING_TABLE":  strings.Join(table, "\n"),
-		"REEXPORTS":      strings.Join(sortedValues(reexports), "\n"),
-		"BINDING_TESTS":  strings.Join(tests, "\n"),
+		"UMBRELLA_CRATE":   w.umbrellaCrate,
+		"CORE_CRATE":       w.coreCrate,
+		"CRATES_DIR":       w.cratesDir,
+		"CRATE_PREFIX":     w.cratePrefix,
+		"CRATE_DIR_PREFIX": w.crateDirPrefix,
+		"FEATURES":         strings.Join(features, "\n"),
+		"DEPENDENCIES":     strings.Join(dependencies, "\n"),
+		"BINDING_TABLE":    strings.Join(table, "\n"),
+		"REEXPORTS":        strings.Join(sortedValues(reexports), "\n"),
+		"BINDING_TESTS":    strings.Join(tests, "\n"),
 	}
 	written, changed, err := w.writeTemplates("umbrella", w.umbrellaDir, values, nil)
 	if err != nil {

@@ -20,7 +20,7 @@
 //!
 //! The crate is generated (`src/bindings.rs` and go/shim by `gointerop generate {{LIB}}`, the rest
 //! from the binding template of gointerop), never edit it by hand: hand-written code goes to
-//! `{{CRATES_DIR}}/{{LIB}}-utils`, hand-written Go code to go/ext.
+//! `{{CRATE_DIR}}-utils`, hand-written Go code to go/ext.
 #![allow(
     clippy::all,
     clippy::nursery,

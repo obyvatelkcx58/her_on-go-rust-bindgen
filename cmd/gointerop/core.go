@@ -20,7 +20,7 @@ func (w *workspace) generateCore() error {
 	}
 	// Hand-written Go code of gointerop 0.2 lived in go/ext/<lib> of the core.
 	if exts, _ := filepath.Glob(filepath.Join(w.coreGoDir(), "ext", "*")); exts != nil {
-		return fmt.Errorf("%s/go/ext holds hand-written Go code: move go/ext/<lib>/ of the core to %s/<lib>/go/ext/ (the Go module of the binding)", w.coreDir, w.cratesDir)
+		return fmt.Errorf("%s/go/ext holds hand-written Go code: move go/ext/<lib>/ of the core to %s/go/ext/ (the Go module of the binding)", w.coreDir, w.bindingDir("<lib>"))
 	}
 	values := map[string]string{
 		"CORE_CRATE":     w.coreCrate,

@@ -14,7 +14,7 @@ links = "gointerop_archive"
 doctest = false
 
 [features]
-# One per binding of the workspace, {{CRATES_DIR}}/<lib>: the crate {{CRATE_PREFIX}}<lib> as the module <lib>.
+# One per binding of the workspace, {{CRATES_DIR}}/{{CRATE_DIR_PREFIX}}<lib>: the crate {{CRATE_PREFIX}}<lib> as the module <lib>.
 {{FEATURES}}
 
 [dependencies]

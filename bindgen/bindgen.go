@@ -24,7 +24,7 @@ import (
 )
 
 // Version of the generator, written into the generated files.
-const Version = "0.1.0"
+const Version = "0.4.0"
 
 // GoBinary is the go command: $GO, or go.
 func GoBinary() string {
